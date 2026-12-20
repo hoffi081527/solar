@@ -1,209 +1,49 @@
-
-<!DOCTYPE html>
-<html lang="de">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#10251e">
-<title>Solar – PV Monitor</title>
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#10251e"><title>Solar – PV Monitor</title>
 <style>
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  background: #10251e;
-  color: #f1f5f3;
-  font-family: system-ui, sans-serif;
-}
-main {
-  max-width: 850px;
-  margin: auto;
-  padding: 24px;
-}
-header { margin-bottom: 28px; }
-h1 { font-size: 32px; margin-bottom: 4px; }
-h2 { margin-top: 0; }
-p { line-height: 1.6; }
-.muted { color: #a9c4b6; }
-.card {
-  background: #1c382d;
-  border: 1px solid #345345;
-  border-radius: 18px;
-  padding: 24px;
-  margin-bottom: 20px;
-}
-input, button {
-  width: 100%;
-  padding: 14px;
-  margin: 8px 0;
-  border-radius: 10px;
-  font-size: 16px;
-}
-input {
-  background: #10251e;
-  color: white;
-  border: 1px solid #527263;
-}
-button {
-  background: #f4cf54;
-  color: #10251e;
-  border: 0;
-  font-weight: bold;
-  cursor: pointer;
-}
-button:disabled { opacity: .5; }
-.secondary {
-  background: #345345;
-  color: white;
-}
-[hidden] { display: none !important; }
-#status { overflow-wrap: anywhere; }
-</style>
-</head>
-<body>
-<main>
-<header>
-  <h1>☀️ Solar</h1>
-  <div class="muted">Photovoltaik-Monitor</div>
-</header>
-
-<section id="login" class="card">
-  <h2>Anmelden</h2>
-  <form id="loginForm">
-    <label for="email">E-Mail-Adresse</label>
-    <input id="email" type="email"
-      autocomplete="username" required>
-    <label for="password">Passwort</label>
-    <input id="password" type="password"
-      autocomplete="current-password" required>
-    <button id="loginButton" type="submit">
-      Anmelden
-    </button>
-  </form>
-</section>
-
-<section id="dashboard" hidden>
-  <div class="card">
-    <h2>Meine Solaranlagen</h2>
-    <p id="connection">Verbindung wird geprüft …</p>
-    <div id="plants"></div>
-    <button id="refresh" class="secondary">
-      Daten aktualisieren
-    </button>
-    <button id="logout" class="secondary">
-      Abmelden
-    </button>
-  </div>
-</section>
-
-<p id="status" role="status" aria-live="polite">
-  App wird geladen …
-</p>
-</main>
-
+*{box-sizing:border-box}body{margin:0;background:#10251e;color:#f1f5f3;font:16px system-ui}main{max-width:1050px;margin:auto;padding:20px}h1,h2,h3{margin-top:0}small,.muted{color:#b4cbbf}section,article{background:#1c382d;border:1px solid #345345;border-radius:16px;padding:20px;margin:16px 0}input,select,button{font:inherit;border-radius:8px;padding:10px;margin:5px 0;max-width:100%}input,select{background:#10251e;color:white;border:1px solid #527263;width:100%}button{background:#f4cf54;color:#10251e;border:0;cursor:pointer;font-weight:600}button:disabled{opacity:.5}label{display:block;margin-top:8px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}td,th{text-align:left;padding:9px;border-bottom:1px solid #527263} [hidden]{display:none!important}.bar{background:#f4cf54;height:12px;border-radius:5px;margin:5px 0}.secondary{background:#345345;color:white}#status{white-space:pre-wrap}
+</style></head><body><main><h1>☀ Solar</h1><p class="muted">Photovoltaik-Monitor</p><p id="status" role="status"></p>
+<section id="login"><h2>Anmelden</h2><form id="auth"><label>E-Mail<input id="email" type="email" required autocomplete="username"></label><label>Passwort<input id="password" type="password" required autocomplete="current-password"></label><button>Anmelden</button></form></section>
+<div id="app" hidden><button id="refresh">Aktualisieren</button> <button id="logout" class="secondary">Abmelden</button> <button id="backup" class="secondary">JSON-Backup</button>
+<section><h2>Meine Anlagen</h2><div id="plants" class="grid"></div></section>
+<section><h2>Jahresübersicht</h2><label>Jahr<select id="year"></select></label><div id="stats"></div><p class="muted">Kalenderjahre: fehlende Jahresgrenzen werden nicht geschätzt. Vergütungen netto, ohne Abschläge. Bei Volleinspeisung entspricht die Einspeisung näherungsweise der Erzeugung.</p><h3>Jahresvergleich – Einspeisung</h3><div id="chart"></div></section>
+<section><h2>Zählerstand erfassen / korrigieren</h2><form id="reading"><label>Zähler<select id="meter"></select></label><label>Ablesedatum<input id="date" type="date" required></label><div id="fields"><label id="lg">Erzeugung (kWh)<input id="generation_kwh" type="number" min="0" step="any"></label><label id="li">Bezug 1.8.0 (kWh)<input id="import_kwh" type="number" min="0" step="any"></label><label id="le">Einspeisung 2.8.0 (kWh)<input id="export_kwh" type="number" min="0" step="any"></label></div><label>Notiz<input id="notes"></label><button>Speichern</button> <button type="button" id="reset" class="secondary">Neue Eingabe</button></form><div class="scroll" id="history"></div></section>
+<section><h2>Strompreis und Vergütung</h2><form id="priceForm"><label>Gültig ab<input id="priceDate" type="date" required></label><label>Netzstrom (ct/kWh)<input id="price" type="number" min="0" step="any" required></label><button>Strompreis speichern</button></form><div id="prices"></div><form id="tariffForm"><label>Anlage<select id="tariffPlant"></select></label><label>Gültig ab<input id="tariffDate" type="date" required></label><div id="tariffFields"></div><button>Vergütung speichern</button></form><div id="tariffs"></div></section></div></main>
 <script type="module">
-import { createClient } from
-  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
-
-const db = createClient(
-  "https://yfiqbfcfbjkziqnpouob.supabase.co",
-  "sb_publishable_iGhaw3gnFcXFZp6yo7f0ZQ_dYsn6M3Q"
-);
-
-const $ = id => document.getElementById(id);
-
-async function loadPlants() {
-  $("connection").textContent = "Verbindung wird geprüft …";
-  $("plants").replaceChildren();
-
-  const { data, error } = await db
-    .from("solar_plants")
-    .select("name, capacity_kwp, full_feed_in")
-    .order("name");
-
-  if (error) {
-    $("connection").textContent =
-      "Datenbankfehler: " + error.message;
-    return;
-  }
-
-  $("connection").textContent =
-    "✓ Datenbank verbunden";
-
-  if (!data.length) {
-    $("plants").textContent =
-      "Noch keine Solaranlagen hinterlegt.";
-    return;
-  }
-
-  for (const plant of data) {
-    const p = document.createElement("p");
-    p.textContent = plant.name + " – " +
-      Number(plant.capacity_kwp)
-        .toLocaleString("de-DE") + " kWp";
-    $("plants").appendChild(p);
-  }
-}
-
-async function showSession(session) {
-  $("login").hidden = Boolean(session);
-  $("dashboard").hidden = !session;
-  $("status").textContent = "";
-
-  if (session) {
-    await loadPlants();
-  } else {
-    $("plants").replaceChildren();
-  }
-}
-
-$("loginForm").addEventListener("submit", async e => {
-  e.preventDefault();
-  $("loginButton").disabled = true;
-  $("status").textContent = "Anmeldung läuft …";
-
-  try {
-    const { data, error } =
-      await db.auth.signInWithPassword({
-        email: $("email").value.trim(),
-        password: $("password").value
-      });
-
-    if (error) throw error;
-
-    $("password").value = "";
-    await showSession(data.session);
-  } catch (error) {
-    $("status").textContent =
-      "Anmeldung fehlgeschlagen: " + error.message;
-  } finally {
-    $("loginButton").disabled = false;
-  }
-});
-
-$("logout").addEventListener("click", async () => {
-  const { error } = await db.auth.signOut();
-
-  if (error) {
-    $("status").textContent = error.message;
-    return;
-  }
-
-  await showSession(null);
-});
-
-$("refresh").addEventListener("click", loadPlants);
-
-window.addEventListener("focus", () => {
-  if (!$("dashboard").hidden) loadPlants();
-});
-
-const { data, error } = await db.auth.getSession();
-
-if (error) {
-  $("status").textContent = error.message;
-} else {
-  await showSession(data.session);
-}
-</script>
-</body>
-</html>
+import {createClient} from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+const db=createClient("https://yfiqbfcfbjkziqnpouob.supabase.co","sb_publishable_iGhaw3gnFcXFZp6yo7f0ZQ_dYsn6M3Q");
+const $=id=>document.getElementById(id), keys=["generation_kwh","import_kwh","export_kwh"], tk=["feed_in_ct","second_tier_ct","tier_limit_kwp","self_use_ct","self_use_above_30_ct","vat_percent"], tl=["Einspeisung ct/kWh","Zweite Stufe ct/kWh","Leistungsgrenze kWp","Eigenverbrauch bis 30 % ct/kWh","Eigenverbrauch über 30 % ct/kWh","Umsatzsteuer %"];
+let user=null,S={},edit=null,seq=0,busy=false;
+const fmt=(v,u="")=>v==null||!Number.isFinite(v)?"—":v.toLocaleString("de-DE",{maximumFractionDigits:2})+" "+u;
+const today=()=>new Date().toLocaleDateString("sv-SE");
+const msg=s=>$("status").textContent=s;
+const node=(tag,t)=>{let e=document.createElement(tag);e.textContent=t;return e};
+const val=id=>$(id).value===""?null:Number($(id).value);
+function options(id,items){let old=$(id).value;$(id).replaceChildren(...items.map(([v,t])=>new Option(t,v)));if(items.some(x=>x[0]===old))$(id).value=old}
+function table(id,heads,rows){let t=document.createElement("table"),h=t.createTHead().insertRow();heads.forEach(x=>h.append(node("th",x)));let b=t.createTBody();rows.forEach(r=>{let tr=b.insertRow();r.forEach(x=>{let c=tr.insertCell();x instanceof Node?c.append(x):c.textContent=x})});$(id).replaceChildren(t)}
+function button(t,fn){let b=node("button",t);b.type="button";b.onclick=fn;return b}
+async function load(){if(!user)return;let n=++seq;let names=["plants","meters","readings","tariffs","grid_prices"];try{let results=await Promise.all(names.map(x=>db.from("solar_"+x).select("*").eq("user_id",user.id).limit(10000)));if(n!==seq||!user)return;results.forEach(r=>{if(r.error)throw r.error});S=Object.fromEntries(names.map((x,i)=>[x,results[i].data]));render();msg("Synchronisiert: "+new Date().toLocaleTimeString("de-DE"))}catch(e){msg("Fehler: "+e.message)}}
+function meterLabel(m){return (S.plants.find(p=>p.id===m.plant_id)?.name||"")+" · "+m.serial_number+" · "+(m.meter_type==="generation"?"Erzeugung":"Zweirichtung")}
+function render(){ $("plants").replaceChildren(...S.plants.map(p=>{let a=node("article","");a.append(node("h3",p.name),node("p",fmt(Number(p.capacity_kwp),"kWp")));S.meters.filter(m=>m.plant_id===p.id).forEach(m=>{a.append(node("p",m.serial_number));keys.forEach((k,i)=>{let r=S.readings.filter(r=>r.meter_id===m.id&&r[k]!=null).sort((a,b)=>b.reading_date.localeCompare(a.reading_date))[0];if(r)a.append(node("small",["Erzeugung","Bezug","Einspeisung"][i]+": "+fmt(Number(r[k]),"kWh")+" · "+r.reading_date),document.createElement("br"))})});return a}));options("meter",S.meters.map(m=>[m.id,meterLabel(m)]));options("tariffPlant",S.plants.map(p=>[p.id,p.name]));let years=[...new Set([String(new Date().getFullYear()),...S.readings.map(r=>r.reading_date.slice(0,4))])].sort().reverse();options("year",years.map(y=>[y,y]));if(!S.readings.some(r=>r.reading_date.startsWith($("year").value))&&years.length>1)$("year").value=years[1];fields();history();stats();rates()}
+function fields(){let g=S.meters?.find(m=>m.id===$("meter").value)?.meter_type==="generation";$("lg").hidden=!g;$("li").hidden=g;$("le").hidden=g}
+function history(){table("history",["Datum","Zähler","Erzeugung","Bezug","Einspeisung",""],S.readings.slice().sort((a,b)=>b.reading_date.localeCompare(a.reading_date)).map(r=>[r.reading_date,S.meters.find(m=>m.id===r.meter_id)?.serial_number||"?",...keys.map(k=>fmt(r[k]==null?null:Number(r[k]))),button("Bearbeiten",()=>{edit=r.id;$("meter").value=r.meter_id;$("date").value=r.reading_date;keys.forEach(k=>$(k).value=r[k]??"");$("notes").value=r.notes??"";fields();$("reading").scrollIntoView({behavior:"smooth"})})]))}
+function reset(){edit=null;$("reading").reset();$("date").value=today();fields()}
+function boundary(m,k,y,start){let d=y+(start?"-01-01":"-12-31"),prev=(Number(y)-1)+"-12-31";let rows=S.readings.filter(r=>r.meter_id===m.id&&r[k]!=null);let r=rows.find(r=>r.reading_date===(start?prev:d))||(start?rows.find(r=>r.reading_date===d):null);return r?Number(r[k]):null}
+function delta(m,k,y){if(!m)return null;let a=boundary(m,k,y,true),b=boundary(m,k,y,false);return a==null||b==null||b<a?null:b-a}
+function rate(rows,y){let start=y+"-01-01",end=y+"-12-31";if(rows.some(r=>r.valid_from>start&&r.valid_from<=end))return null;return rows.filter(r=>r.valid_from<=start).sort((a,b)=>b.valid_from.localeCompare(a.valid_from))[0]||null}
+function calc(p,y){let ms=S.meters.filter(m=>m.plant_id===p.id),g=ms.find(m=>m.meter_type==="generation"),b=ms.find(m=>m.meter_type==="bidirectional"),ex=delta(b,"export_kwh",y),im=delta(b,"import_kwh",y),gen=p.full_feed_in?ex:delta(g,"generation_kwh",y),self=p.full_feed_in?0:gen!=null&&ex!=null&&gen>=ex?gen-ex:null,t=rate(S.tariffs.filter(t=>t.plant_id===p.id),y),price=rate(S.grid_prices,y),income=null;if(t&&ex!=null){let r=Number(t.feed_in_ct);if(t.second_tier_ct!=null&&t.tier_limit_kwp!=null){let w=Math.min(1,Number(t.tier_limit_kwp)/Number(p.capacity_kwp));r=w*r+(1-w)*Number(t.second_tier_ct)}if(p.full_feed_in)income=ex*r/100;else if(self!=null&&t.self_use_ct!=null){let low=Math.min(self,gen*.3),high=self-low;if(high===0||t.self_use_above_30_ct!=null)income=(ex*r+low*Number(t.self_use_ct)+high*Number(t.self_use_above_30_ct))/100}}return {gen,ex,im,self,income,saving:self!=null&&price?self*Number(price.price_ct)/100:null}}
+function stats(){let y=$("year").value;table("stats",["Anlage","Erzeugung kWh","Einspeisung kWh","Bezug kWh","Eigenverbrauch kWh","Vergütung €","Ersparnis €"],S.plants.map(p=>{let c=calc(p,y);return [p.name,...Object.values(c).map(v=>fmt(v))]}));let ys=[...$("year").options].map(o=>o.value),values=ys.map(y=>{let a=S.plants.map(p=>calc(p,y).ex);return [y,a.length&&a.every(v=>v!=null)?a.reduce((s,v)=>s+v,0):null]});let max=Math.max(1,...values.map(x=>x[1]||0));$("chart").replaceChildren(...values.map(([y,v])=>{let d=node("div",y+" · "+fmt(v,"kWh"));if(v!=null){let b=node("div","");b.className="bar";b.style.width=(v/max*100)+"%";d.append(b)}return d}))}
+function rates(){table("prices",["Gültig ab","ct/kWh",""],S.grid_prices.map(r=>[r.valid_from,fmt(Number(r.price_ct)),button("Bearbeiten",()=>{$("priceDate").value=r.valid_from;$("price").value=r.price_ct})]));table("tariffs",["Anlage","Gültig ab","Einspeisung ct","Eigenverbrauch ct",""],S.tariffs.map(r=>[S.plants.find(p=>p.id===r.plant_id)?.name||"?",r.valid_from,fmt(Number(r.feed_in_ct)),fmt(r.self_use_ct==null?null:Number(r.self_use_ct)),button("Bearbeiten",()=>{$("tariffPlant").value=r.plant_id;$("tariffDate").value=r.valid_from;tk.forEach(k=>$(k).value=r[k]??"")})]))}
+async function save(tableName,obj,id){if(busy||!user)return;busy=true;try{let q=db.from("solar_"+tableName),r=id?await q.update(obj).eq("id",id).eq("user_id",user.id).select("id"):await q.insert({...obj,user_id:user.id}).select("id");if(r.error)throw r.error;if(r.data.length!==1)throw Error("Datensatz nicht eindeutig gespeichert");await load();return true}catch(e){msg("Speichern fehlgeschlagen: "+e.message)}finally{busy=false}}
+$("reading").onsubmit=async e=>{e.preventDefault();let m=S.meters.find(m=>m.id===$("meter").value);if(!m)return;let g=m.meter_type==="generation",o={meter_id:m.id,reading_date:$("date").value,notes:$("notes").value||null,generation_kwh:g?val("generation_kwh"):null,import_kwh:g?null:val("import_kwh"),export_kwh:g?null:val("export_kwh")};if(keys.every(k=>o[k]==null))return msg("Bitte mindestens einen Zählerstand eingeben.");let same=S.readings.find(r=>r.meter_id===m.id&&r.reading_date===o.reading_date&&r.id!==edit);if(same&&!edit){if(!confirm("Vorhandenen Stand an diesem Datum ergänzen oder ändern?"))return;keys.forEach(k=>{if(o[k]==null)o[k]=same[k]});}else if(same)return msg("Für dieses Datum existiert bereits ein Stand.");if(await save("readings",o,edit||same?.id))reset()};
+$("priceForm").onsubmit=async e=>{e.preventDefault();let o={valid_from:$("priceDate").value,price_ct:val("price")};await save("grid_prices",o,S.grid_prices.find(r=>r.valid_from===o.valid_from)?.id)};
+tk.forEach((k,i)=>{let l=node("label",tl[i]),v=document.createElement("input");v.id=k;v.type="number";v.min="0";v.step="any";v.required=i===0;l.append(v);$("tariffFields").append(l)});
+$("tariffForm").onsubmit=async e=>{e.preventDefault();let o={plant_id:$("tariffPlant").value,valid_from:$("tariffDate").value};tk.forEach(k=>o[k]=val(k));if((o.second_tier_ct==null)!==(o.tier_limit_kwp==null))return msg("Zweite Stufe und Leistungsgrenze gemeinsam angeben.");await save("tariffs",o,S.tariffs.find(r=>r.plant_id===o.plant_id&&r.valid_from===o.valid_from)?.id)};
+$("meter").onchange=fields;$("year").onchange=stats;$("reset").onclick=reset;$("refresh").onclick=load;
+$("backup").onclick=()=>{let u=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:"application/json"})),a=document.createElement("a");a.href=u;a.download="solar-backup-"+today()+".json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
+async function session(s){user=s?.user||null;++seq;$("login").hidden=!!user;$("app").hidden=!user;if(user){await load();reset();$("priceDate").value=today();$("tariffDate").value=today()}else{S={};edit=null;msg("")}}
+$("auth").onsubmit=async e=>{e.preventDefault();let r=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(r.error)return msg(r.error.message);$("password").value="";await session(r.data.session)};
+$("logout").onclick=async()=>{let r=await db.auth.signOut();if(r.error)return msg(r.error.message);await session(null)};
+window.addEventListener("focus",()=>{if(user&&!busy)load()});setInterval(()=>{if(user&&!busy&&!document.hidden)load()},60000);
+let r=await db.auth.getSession();if(r.error)msg(r.error.message);else await session(r.data.session);
+</script></body></html>
