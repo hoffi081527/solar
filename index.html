@@ -3,7 +3,9 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#10251e;color:#f1f5f3;font:16px system-ui}main{max-width:1050px;margin:auto;padding:20px}h1,h2,h3{margin-top:0}small,.muted{color:#b4cbbf}section,article{background:#1c382d;border:1px solid #345345;border-radius:16px;padding:20px;margin:16px 0}input,select,button{font:inherit;border-radius:8px;padding:10px;margin:5px 0;max-width:100%}input,select{background:#10251e;color:white;border:1px solid #527263;width:100%}button{background:#f4cf54;color:#10251e;border:0;cursor:pointer;font-weight:600}button:disabled{opacity:.5}label{display:block;margin-top:8px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}td,th{text-align:left;padding:9px;border-bottom:1px solid #527263} [hidden]{display:none!important}.bar{background:#f4cf54;height:12px;border-radius:5px;margin:5px 0}.secondary{background:#345345;color:white}#status{white-space:pre-wrap}
 summary{cursor:pointer;font-size:1.2rem;font-weight:700;padding:4px 0}details{background:#1c382d;border:1px solid #345345;border-radius:16px;padding:20px;margin:16px 0}details[open] summary{margin-bottom:16px}.metric{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #527263}.metric small{display:block;font-size:.75rem}.metric strong{text-align:right;white-space:nowrap}.chartbars{display:flex;align-items:stretch;gap:12px;overflow-x:auto;padding:12px 0}.yearbar{min-width:72px;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;text-align:center}.plot{height:160px;display:flex;align-items:flex-end;width:100%;justify-content:center}.column{width:65%;background:#f4cf54;border-radius:5px 5px 0 0}.column.partial{background:repeating-linear-gradient(135deg,#f4cf54 0 5px,#a68d43 5px 10px)}#prices,#tariffs{overflow:auto}@media(max-width:600px){main{padding:12px}section,article,details{padding:12px}.grid{grid-template-columns:minmax(0,1fr)}.metric{font-size:14px}}
-</style></head><body><main><h1>☀ Solar</h1><p class="muted">Photovoltaik-Monitor</p><p id="status" role="status"></p>
+</style><link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
+</head><body><main><h1>☀ Solar</h1><p class="muted">Photovoltaik-Monitor</p><p id="status" role="status"></p>
 <section id="login"><h2>Anmelden</h2><form id="auth"><label>E-Mail<input id="email" type="email" required autocomplete="username"></label><label>Passwort<input id="password" type="password" required autocomplete="current-password"></label><button>Anmelden</button></form></section>
 <div id="app" hidden><button id="refresh">Aktualisieren</button> <button id="logout" class="secondary">Abmelden</button> <button id="backup" class="secondary">JSON-Backup</button>
 <section><h2>Meine Anlagen</h2><div id="plants" class="grid"></div></section>
@@ -52,4 +54,11 @@ $("auth").onsubmit=async e=>{e.preventDefault();let r=await db.auth.signInWithPa
 $("logout").onclick=async()=>{let r=await db.auth.signOut();if(r.error)return msg(r.error.message);await session(null)};
 window.addEventListener("focus",()=>{if(user&&!busy)load()});setInterval(()=>{if(user&&!busy&&!document.hidden)load()},60000);
 let r=await db.auth.getSession();if(r.error)msg(r.error.message);else await session(r.data.session);
-</script></body></html>
+</script><script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(console.error);
+  });
+}
+</script>
+</body></html>
