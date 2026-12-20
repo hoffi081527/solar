@@ -1,0 +1,209 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10251e">
+<title>Solar – PV Monitor</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #10251e;
+  color: #f1f5f3;
+  font-family: system-ui, sans-serif;
+}
+main {
+  max-width: 850px;
+  margin: auto;
+  padding: 24px;
+}
+header { margin-bottom: 28px; }
+h1 { font-size: 32px; margin-bottom: 4px; }
+h2 { margin-top: 0; }
+p { line-height: 1.6; }
+.muted { color: #a9c4b6; }
+.card {
+  background: #1c382d;
+  border: 1px solid #345345;
+  border-radius: 18px;
+  padding: 24px;
+  margin-bottom: 20px;
+}
+input, button {
+  width: 100%;
+  padding: 14px;
+  margin: 8px 0;
+  border-radius: 10px;
+  font-size: 16px;
+}
+input {
+  background: #10251e;
+  color: white;
+  border: 1px solid #527263;
+}
+button {
+  background: #f4cf54;
+  color: #10251e;
+  border: 0;
+  font-weight: bold;
+  cursor: pointer;
+}
+button:disabled { opacity: .5; }
+.secondary {
+  background: #345345;
+  color: white;
+}
+[hidden] { display: none !important; }
+#status { overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>☀️ Solar</h1>
+  <div class="muted">Photovoltaik-Monitor</div>
+</header>
+
+<section id="login" class="card">
+  <h2>Anmelden</h2>
+  <form id="loginForm">
+    <label for="email">E-Mail-Adresse</label>
+    <input id="email" type="email"
+      autocomplete="username" required>
+    <label for="password">Passwort</label>
+    <input id="password" type="password"
+      autocomplete="current-password" required>
+    <button id="loginButton" type="submit">
+      Anmelden
+    </button>
+  </form>
+</section>
+
+<section id="dashboard" hidden>
+  <div class="card">
+    <h2>Meine Solaranlagen</h2>
+    <p id="connection">Verbindung wird geprüft …</p>
+    <div id="plants"></div>
+    <button id="refresh" class="secondary">
+      Daten aktualisieren
+    </button>
+    <button id="logout" class="secondary">
+      Abmelden
+    </button>
+  </div>
+</section>
+
+<p id="status" role="status" aria-live="polite">
+  App wird geladen …
+</p>
+</main>
+
+<script type="module">
+import { createClient } from
+  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+const db = createClient(
+  "https://yfiqbfcfbjkziqnpouob.supabase.co",
+  "sb_publishable_iGhaw3gnFcXFZp6yo7f0ZQ_dYsn6M3Q"
+);
+
+const $ = id => document.getElementById(id);
+
+async function loadPlants() {
+  $("connection").textContent = "Verbindung wird geprüft …";
+  $("plants").replaceChildren();
+
+  const { data, error } = await db
+    .from("solar_plants")
+    .select("name, capacity_kwp, full_feed_in")
+    .order("name");
+
+  if (error) {
+    $("connection").textContent =
+      "Datenbankfehler: " + error.message;
+    return;
+  }
+
+  $("connection").textContent =
+    "✓ Datenbank verbunden";
+
+  if (!data.length) {
+    $("plants").textContent =
+      "Noch keine Solaranlagen hinterlegt.";
+    return;
+  }
+
+  for (const plant of data) {
+    const p = document.createElement("p");
+    p.textContent = plant.name + " – " +
+      Number(plant.capacity_kwp)
+        .toLocaleString("de-DE") + " kWp";
+    $("plants").appendChild(p);
+  }
+}
+
+async function showSession(session) {
+  $("login").hidden = Boolean(session);
+  $("dashboard").hidden = !session;
+  $("status").textContent = "";
+
+  if (session) {
+    await loadPlants();
+  } else {
+    $("plants").replaceChildren();
+  }
+}
+
+$("loginForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  $("loginButton").disabled = true;
+  $("status").textContent = "Anmeldung läuft …";
+
+  try {
+    const { data, error } =
+      await db.auth.signInWithPassword({
+        email: $("email").value.trim(),
+        password: $("password").value
+      });
+
+    if (error) throw error;
+
+    $("password").value = "";
+    await showSession(data.session);
+  } catch (error) {
+    $("status").textContent =
+      "Anmeldung fehlgeschlagen: " + error.message;
+  } finally {
+    $("loginButton").disabled = false;
+  }
+});
+
+$("logout").addEventListener("click", async () => {
+  const { error } = await db.auth.signOut();
+
+  if (error) {
+    $("status").textContent = error.message;
+    return;
+  }
+
+  await showSession(null);
+});
+
+$("refresh").addEventListener("click", loadPlants);
+
+window.addEventListener("focus", () => {
+  if (!$("dashboard").hidden) loadPlants();
+});
+
+const { data, error } = await db.auth.getSession();
+
+if (error) {
+  $("status").textContent = error.message;
+} else {
+  await showSession(data.session);
+}
+</script>
+</body>
+</html>
